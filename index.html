@@ -159,7 +159,7 @@
             <p>Заполни короткую форму. После проверки заявки мы свяжемся с тобой и добавим в общий чат участников. Проверь чтобы тебе могли писать не только контакты, иначе мы не сможем связаться с тобой</p>
           </div>
 
-          <form class="form" action="#" method="post">
+          <form class="form" action="#" method="post" id="registrationForm">
             <label class="field">
               <span>ФИО *</span>
               <input type="text" name="fullname" placeholder="Иванов Иван Иванович" required>
@@ -251,6 +251,72 @@
 
             contactMethod.addEventListener('change', syncContactField);
             syncContactField();
+
+            const API_URL = "https://nasvyazi-backend.onrender.com/api/register";
+
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.getElementById("register-form"); // укажи id твоей формы
+  if (!form) return;
+
+  const submitBtn = form.querySelector('button[type="submit"]');
+  const statusEl = document.getElementById("form-status"); // элемент для вывода ответа пользователю
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const formData = new FormData(form);
+    const payload = {
+      name: (formData.get("name") || "").toString().trim(),
+      phone: (formData.get("phone") || "").toString().trim(),
+      email: (formData.get("email") || "").toString().trim(),
+      vk: (formData.get("vk") || "").toString().trim(),
+      telegram: (formData.get("telegram") || "").toString().trim(),
+      comment: (formData.get("comment") || "").toString().trim(),
+    };
+
+    if (!payload.name) {
+      if (statusEl) statusEl.textContent = "Пожалуйста, укажите имя.";
+      return;
+    }
+
+    if (!payload.phone && !payload.email && !payload.vk && !payload.telegram) {
+      if (statusEl) statusEl.textContent = "Укажите хотя бы один способ связи (телефон, почту, ВК или Telegram).";
+      return;
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Отправка...";
+    }
+    if (statusEl) statusEl.textContent = "Отправляем заявку (первый запрос может занять до 30–50 секунд, если сервер просыпается)...";
+
+    try {
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(result.error || "Ошибка при отправке заявки.");
+      }
+
+      if (statusEl) statusEl.textContent = "Заявка успешно отправлена! Мы скоро свяжемся с вами.";
+      form.reset();
+    } catch (err) {
+      if (statusEl) statusEl.textContent = err.message || "Не удалось отправить заявку. Попробуйте ещё раз.";
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Отправить заявку";
+      }
+    }
+  });
+});
           </script>
         </div>
       </div>
