@@ -206,6 +206,7 @@
             </label>
 
             <button type="submit" class="btn btn--primary btn--full">Отправить заявку</button>
+            <div id="form-status" role="status" aria-live="polite" style="margin-top: 12px;"></div>
           </form>
 
           <script>
@@ -254,69 +255,86 @@
 
             const API_URL = "https://nasvyazi-backend.onrender.com/api/register";
 
-document.addEventListener("DOMContentLoaded", () => {
-  const form = document.getElementById("register-form"); // укажи id твоей формы
-  if (!form) return;
+            document.addEventListener("DOMContentLoaded", () => {
+              const form = document.getElementById("registrationForm");
+              if (!form) return;
 
-  const submitBtn = form.querySelector('button[type="submit"]');
-  const statusEl = document.getElementById("form-status"); // элемент для вывода ответа пользователю
+              const submitBtn = form.querySelector('button[type="submit"]');
+              const statusEl = document.getElementById("form-status");
 
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
+              form.addEventListener("submit", async (e) => {
+                e.preventDefault();
 
-    const formData = new FormData(form);
-    const payload = {
-      name: (formData.get("name") || "").toString().trim(),
-      phone: (formData.get("phone") || "").toString().trim(),
-      email: (formData.get("email") || "").toString().trim(),
-      vk: (formData.get("vk") || "").toString().trim(),
-      telegram: (formData.get("telegram") || "").toString().trim(),
-      comment: (formData.get("comment") || "").toString().trim(),
-    };
+                const formData = new FormData(form);
+                const fullname = (formData.get("fullname") || "").toString().trim();
+                const age = (formData.get("age") || "").toString().trim();
+                const city = (formData.get("city") || "").toString().trim();
+                const contactMethodValue = (formData.get("contact_method") || "").toString().trim();
+                const contactValue = (formData.get("contact") || "").toString().trim();
 
-    if (!payload.name) {
-      if (statusEl) statusEl.textContent = "Пожалуйста, укажите имя.";
-      return;
-    }
+                const payload = {
+                  fullname,
+                  name: fullname,
+                  age,
+                  city,
+                  contact_method: contactMethodValue,
+                  contact: contactValue,
+                  vk: contactMethodValue === "vk" ? contactValue : "",
+                  telegram: contactMethodValue === "telegram" ? contactValue : "",
+                  phone: contactMethodValue === "phone" ? contactValue : "",
+                  email: contactMethodValue === "email" ? contactValue : "",
+                };
 
-    if (!payload.phone && !payload.email && !payload.vk && !payload.telegram) {
-      if (statusEl) statusEl.textContent = "Укажите хотя бы один способ связи (телефон, почту, ВК или Telegram).";
-      return;
-    }
+                if (!fullname) {
+                  if (statusEl) statusEl.textContent = "Пожалуйста, укажите ФИО.";
+                  return;
+                }
 
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.textContent = "Отправка...";
-    }
-    if (statusEl) statusEl.textContent = "Отправляем заявку (первый запрос может занять до 30–50 секунд, если сервер просыпается)...";
+                if (!contactValue) {
+                  if (statusEl) statusEl.textContent = "Укажите выбранный контакт для связи.";
+                  return;
+                }
 
-    try {
-      const response = await fetch(API_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
+                if (submitBtn) {
+                  submitBtn.disabled = true;
+                  submitBtn.textContent = "Отправка...";
+                }
+                if (statusEl) {
+                  statusEl.textContent = "Отправляем заявку (первый запрос может занять до 30–50 секунд, если сервер просыпается)...";
+                }
 
-      const result = await response.json().catch(() => ({}));
+                try {
+                  const response = await fetch(API_URL, {
+                    method: "POST",
+                    headers: {
+                      "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify(payload),
+                  });
 
-      if (!response.ok) {
-        throw new Error(result.error || "Ошибка при отправке заявки.");
-      }
+                  const result = await response.json().catch(() => ({}));
 
-      if (statusEl) statusEl.textContent = "Заявка успешно отправлена! Мы скоро свяжемся с вами.";
-      form.reset();
-    } catch (err) {
-      if (statusEl) statusEl.textContent = err.message || "Не удалось отправить заявку. Попробуйте ещё раз.";
-    } finally {
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = "Отправить заявку";
-      }
-    }
-  });
-});
+                  if (!response.ok) {
+                    throw new Error(result.error || "Ошибка при отправке заявки.");
+                  }
+
+                  if (statusEl) {
+                    statusEl.textContent = "Заявка успешно отправлена! Мы скоро свяжемся с вами.";
+                  }
+                  form.reset();
+                  syncContactField();
+                } catch (err) {
+                  if (statusEl) {
+                    statusEl.textContent = err.message || "Не удалось отправить заявку. Попробуйте ещё раз.";
+                  }
+                } finally {
+                  if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = "Отправить заявку";
+                  }
+                }
+              });
+            });
           </script>
         </div>
       </div>
